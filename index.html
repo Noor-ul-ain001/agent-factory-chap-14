@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chapter 14 — General Agents: Claude Code & Cowork</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#04080f;--bg2:#070d16;--card:#0a1220;--card2:#0d1728;
+  --border:#162236;--border2:#1e3050;
+  --cyan:#00e5ff;--violet:#b066ff;--orange:#ff6b2b;--green:#39ff8a;--gold:#ffc453;--pink:#ff4da6;
+  --text:#ddeeff;--muted:#506070;--muted2:#3a4f60;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Crimson Pro',serif;font-size:17px;line-height:1.75;overflow-x:hidden;}
+#particles{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;}
+
+/* HERO */
+.hero{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:80px 24px 60px;overflow:hidden;z-index:1;}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(0,229,255,.07) 0%,transparent 60%),radial-gradient(ellipse 50% 40% at 80% 80%,rgba(176,102,255,.06) 0%,transparent 50%),radial-gradient(ellipse 40% 50% at 20% 60%,rgba(255,107,43,.05) 0%,transparent 50%);}
+.hero-scanlines{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,229,255,.012) 2px,rgba(0,229,255,.012) 4px);pointer-events:none;}
+.hero-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,229,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,229,255,.04) 1px,transparent 1px);background-size:60px 60px;}
+.hero-corner{position:absolute;width:80px;height:80px;}
+.hero-corner.tl{top:40px;left:40px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan);}
+.hero-corner.tr{top:40px;right:40px;border-top:2px solid var(--cyan);border-right:2px solid var(--cyan);}
+.hero-corner.bl{bottom:40px;left:40px;border-bottom:2px solid var(--violet);border-left:2px solid var(--violet);}
+.hero-corner.br{bottom:40px;right:40px;border-bottom:2px solid var(--violet);border-right:2px solid var(--violet);}
+
+.hero-eyebrow{position:relative;display:flex;align-items:center;gap:12px;margin-bottom:32px;animation:fadeUp .5s ease both;}
+.ey-line{width:40px;height:1px;background:var(--cyan);}
+.ey-text{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;}
+
+.hero h1{position:relative;font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(56px,11vw,120px);letter-spacing:-.02em;line-height:.9;margin-bottom:10px;animation:fadeUp .6s .08s ease both;}
+.h1-ch{display:block;font-size:.38em;letter-spacing:.15em;font-weight:400;color:var(--muted);margin-bottom:6px;}
+.h1-main{display:block;background:linear-gradient(135deg,#fff 0%,var(--cyan) 45%,var(--violet) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 0 40px rgba(0,229,255,.25));}
+
+.hero-sub{position:relative;font-size:clamp(15px,2vw,19px);font-style:italic;color:var(--muted);max-width:600px;margin:20px auto 44px;animation:fadeUp .6s .16s ease both;}
+
+.hero-pills{position:relative;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:56px;animation:fadeUp .6s .24s ease both;max-width:700px;}
+.pill{background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.18);border-radius:4px;padding:5px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.06em;transition:all .2s;cursor:default;}
+.pill:hover{background:rgba(0,229,255,.1);border-color:var(--cyan);color:var(--cyan);}
+
+.hero-stats{position:relative;display:flex;gap:0;border:1px solid var(--border2);border-radius:12px;overflow:hidden;animation:fadeUp .6s .32s ease both;}
+.stat{padding:20px 40px;text-align:center;border-right:1px solid var(--border2);background:rgba(10,18,32,.6);backdrop-filter:blur(8px);}
+.stat:last-child{border-right:none;}
+.stat-num{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.stat-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-top:4px;}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* NAV */
+.sticky-nav{position:sticky;top:0;z-index:200;background:rgba(4,8,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none;}
+.sticky-nav::-webkit-scrollbar{display:none;}
+.nav-btn{flex-shrink:0;padding:0 20px;height:52px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;background:none;border:none;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;display:flex;align-items:center;gap:8px;}
+.nav-btn .nb-num{font-size:9px;background:var(--card2);border:1px solid var(--border);border-radius:3px;padding:1px 5px;color:var(--muted2);}
+.nav-btn:hover{color:var(--text);border-bottom-color:var(--border2);}
+.nav-btn.active{color:var(--cyan);border-bottom-color:var(--cyan);}
+.nav-btn.active .nb-num{background:rgba(0,229,255,.1);border-color:rgba(0,229,255,.3);color:var(--cyan);}
+
+/* LAYOUT */
+.container{max-width:1240px;margin:0 auto;padding:0 32px;position:relative;z-index:1;}
+section{padding:96px 0;border-bottom:1px solid var(--border);position:relative;}
+section::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--s-color,var(--cyan)),transparent);opacity:.3;}
+
+.sec-header{display:flex;align-items:flex-start;gap:28px;margin-bottom:60px;}
+.sec-eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.sec-tag{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--s-color,var(--cyan));padding:4px 10px;border:1px solid var(--s-color,var(--cyan));border-radius:3px;background:rgba(0,229,255,.04);}
+.sec-num{font-family:'Syne',sans-serif;font-size:72px;font-weight:800;line-height:1;color:var(--border2);flex-shrink:0;margin-top:-8px;user-select:none;}
+.sec-title{font-family:'Syne',sans-serif;font-size:clamp(32px,4.5vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1;margin-bottom:12px;}
+.sec-desc{font-size:15px;color:var(--muted);max-width:600px;font-style:italic;}
+
+/* CARDS */
+.grid-4{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;}
+
+.glass-card{background:linear-gradient(135deg,rgba(13,23,40,.9),rgba(7,13,22,.9));border:1px solid var(--border);border-radius:14px;padding:28px;position:relative;overflow:hidden;transition:transform .25s,border-color .25s,box-shadow .25s;}
+.glass-card::before{content:'';position:absolute;inset:0;border-radius:14px;background:linear-gradient(135deg,rgba(255,255,255,.03),transparent 60%);pointer-events:none;}
+.glass-card:hover{transform:translateY(-4px);border-color:var(--gc-color,var(--border2));box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 0 1px var(--gc-color,var(--border2)),0 0 60px rgba(0,229,255,.04);}
+.card-glow-top{position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gc-color,var(--cyan)),transparent);opacity:0;transition:opacity .25s;}
+.glass-card:hover .card-glow-top{opacity:1;}
+.card-icon{font-size:32px;margin-bottom:14px;display:block;filter:drop-shadow(0 0 8px rgba(0,229,255,.3));}
+.card-tag{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--gc-color,var(--cyan));margin-bottom:8px;opacity:.8;}
+.card-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;margin-bottom:8px;line-height:1.2;}
+.card-body{font-size:13px;color:var(--muted);line-height:1.65;}
+.card-footer{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gc-color,var(--muted));letter-spacing:.08em;}
+
+/* LESSON STRIP */
+.lesson-strip{display:flex;flex-direction:column;gap:2px;}
+.lesson-row{display:flex;align-items:center;border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:border-color .2s,background .2s;cursor:default;}
+.lesson-row:hover{border-color:var(--border2);background:var(--card2);}
+.lesson-num-badge{min-width:64px;padding:16px 0;text-align:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:var(--lr-color,var(--cyan));background:rgba(0,229,255,.04);border-right:1px solid var(--border);flex-shrink:0;}
+.lesson-content{padding:14px 20px;flex:1;}
+.lesson-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:600;margin-bottom:3px;}
+.lesson-blurb{font-size:12px;color:var(--muted);}
+.lesson-tags-inline{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
+.ltag{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.08em;padding:2px 7px;border-radius:3px;background:rgba(0,229,255,.06);border:1px solid rgba(0,229,255,.12);color:var(--lr-color,var(--cyan));}
+
+/* CODE */
+.code-wrap{background:#030609;border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,.6);}
+.code-topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;background:rgba(22,34,54,.8);border-bottom:1px solid var(--border);}
+.code-dots{display:flex;gap:6px;}
+.code-dots span{width:11px;height:11px;border-radius:50%;display:block;}
+.cd1{background:#ff5f56;}.cd2{background:#ffbd2e;}.cd3{background:#27c93f;}
+.code-label{font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;}
+.code-body{padding:22px 24px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:2;overflow-x:auto;white-space:pre;color:#7fa8c0;}
+.ck{color:var(--violet);}.cs{color:var(--green);}.cc{color:#2a4060;}.ch{color:var(--cyan);}.cn{color:var(--orange);}
+
+/* OODA FLOW */
+.ooda-flow{display:flex;align-items:center;justify-content:center;gap:0;padding:40px 0;flex-wrap:nowrap;overflow-x:auto;}
+.ooda-node{display:flex;flex-direction:column;align-items:center;gap:6px;flex-shrink:0;}
+.ooda-circle{width:90px;height:90px;border-radius:50%;border:2px solid var(--on-color,var(--cyan));display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.05),transparent);box-shadow:0 0 20px rgba(0,229,255,.1),inset 0 0 20px rgba(0,229,255,.04);transition:box-shadow .25s;}
+.ooda-node:hover .ooda-circle{box-shadow:0 0 30px rgba(0,229,255,.25),inset 0 0 20px rgba(0,229,255,.08);}
+.ooda-emoji{font-size:22px;}
+.ooda-word{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--on-color,var(--cyan));text-transform:uppercase;margin-top:2px;}
+.ooda-desc{font-size:11px;color:var(--muted);text-align:center;max-width:90px;margin-top:4px;}
+.ooda-arrow{padding:0 8px;font-size:18px;color:var(--border2);flex-shrink:0;margin-bottom:28px;}
+.ooda-loop-arrow{font-size:13px;color:var(--orange);flex-shrink:0;margin-bottom:28px;font-family:'JetBrains Mono',monospace;letter-spacing:.05em;}
+
+/* ANATOMY */
+.anatomy{border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.anat-row{display:flex;border-bottom:1px solid var(--border);}
+.anat-row:last-child{border-bottom:none;}
+.anat-key{min-width:180px;padding:16px 20px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ak-color,var(--cyan));background:rgba(0,229,255,.03);border-right:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;}
+.anat-val{padding:16px 22px;font-size:13px;color:var(--muted);line-height:1.6;flex:1;}
+.anat-val strong{color:var(--text);}
+
+/* CALLOUT */
+.callout{border-left:3px solid var(--cl-color,var(--cyan));background:linear-gradient(90deg,rgba(0,229,255,.04),transparent);border-radius:0 10px 10px 0;padding:16px 22px;margin:20px 0;font-size:14px;}
+.cl-label{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--cl-color,var(--cyan));margin-bottom:6px;}
+
+/* TABLE */
+.ctable{width:100%;border-collapse:collapse;font-size:13px;}
+.ctable th{background:var(--card2);padding:13px 18px;text-align:left;font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);}
+.ctable td{padding:13px 18px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.ctable tbody tr:hover td{background:rgba(255,255,255,.015);}
+.ctable tbody tr:last-child td{border-bottom:none;}
+.chk{color:var(--green);font-weight:700;}.ex{color:var(--muted2);}
+.row-label{color:var(--text);font-weight:600;}
+
+/* SKILL TRIO */
+.skill-trio{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.skill-part{padding:28px 22px;border-right:1px solid var(--border);text-align:center;transition:background .2s;}
+.skill-part:last-child{border-right:none;}
+.skill-part:hover{background:var(--card2);}
+.skill-part-icon{font-size:36px;margin-bottom:10px;display:block;}
+.skill-part-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--sp-color,var(--cyan));margin-bottom:8px;}
+.skill-part-body{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* CHECKLIST */
+.check-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.check-box{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.check-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--card2);}
+.check-header-icon{font-size:18px;}
+.check-header-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--ch-color,var(--cyan));}
+.check-items{padding:16px 24px;display:flex;flex-direction:column;gap:8px;}
+.check-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid transparent;border-radius:8px;cursor:pointer;transition:all .2s;font-size:13px;}
+.check-item:hover{border-color:var(--border);background:var(--card2);}
+.check-item.done{background:rgba(57,255,138,.04);border-color:rgba(57,255,138,.15);}
+.check-item.done .check-text{color:var(--muted2);text-decoration:line-through;}
+.check-box-ui{width:20px;height:20px;border:1.5px solid var(--border2);border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .2s;}
+.check-item.done .check-box-ui{background:var(--green);border-color:var(--green);color:#030a05;}
+
+/* HBAR */
+.hbar{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:8px;transition:border-color .2s;}
+.hbar:hover{border-color:var(--border2);}
+.hbar-icon{font-size:20px;flex-shrink:0;}
+.hbar-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:1px;}
+.hbar-desc{font-size:12px;color:var(--muted);}
+
+/* TOKEN VIS */
+.token-vis{padding:24px;background:var(--card);border:1px solid var(--border);border-radius:12px;}
+.token-row{margin-bottom:14px;}
+.token-row-header{display:flex;justify-content:space-between;margin-bottom:6px;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.token-bar-bg{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden;}
+.token-bar-fill{height:100%;border-radius:5px;}
+
+/* DIVIDER */
+.fdiv{display:flex;align-items:center;gap:16px;margin:48px 0;color:var(--muted2);font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;}
+.fdiv::before,.fdiv::after{content:'';flex:1;height:1px;}
+.fdiv::before{background:linear-gradient(90deg,transparent,var(--border2));}
+.fdiv::after{background:linear-gradient(90deg,var(--border2),transparent);}
+
+/* FOOTER */
+.guide-footer{padding:80px 32px;text-align:center;position:relative;z-index:1;background:linear-gradient(0deg,rgba(0,229,255,.03),transparent);border-top:1px solid var(--border);}
+.guide-footer h2{font-family:'Syne',sans-serif;font-size:clamp(32px,5vw,56px);font-weight:800;letter-spacing:-.02em;margin-bottom:14px;background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.guide-footer p{color:var(--muted);font-style:italic;font-size:16px;}
+.footer-cta{display:inline-block;margin-top:28px;padding:14px 32px;background:linear-gradient(135deg,rgba(0,229,255,.1),rgba(176,102,255,.1));border:1px solid rgba(0,229,255,.3);border-radius:8px;color:var(--cyan);text-decoration:none;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;transition:all .25s;}
+.footer-cta:hover{background:linear-gradient(135deg,rgba(0,229,255,.2),rgba(176,102,255,.2));box-shadow:0 0 30px rgba(0,229,255,.15);border-color:var(--cyan);}
+
+/* SECTION COLORS */
+#overview{--s-color:var(--cyan);}#section-a{--s-color:var(--cyan);}#section-b{--s-color:var(--violet);}
+#section-c{--s-color:var(--orange);}#section-d{--s-color:var(--green);}#section-e{--s-color:var(--gold);}
+#concepts{--s-color:var(--pink);}#checklist{--s-color:var(--cyan);}
+
+/* UTILS */
+code{font-family:'JetBrains Mono',monospace;font-size:.85em;background:rgba(0,229,255,.07);border:1px solid rgba(0,229,255,.12);border-radius:4px;padding:1px 6px;color:var(--cyan);}
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .6s ease,transform .6s ease;}
+.reveal.visible{opacity:1;transform:translateY(0);}
+
+@media(max-width:768px){
+  .grid-2,.check-grid{grid-template-columns:1fr;}
+  .skill-trio{grid-template-columns:1fr;}
+  .skill-part{border-right:none;border-bottom:1px solid var(--border);}
+  .skill-part:last-child{border-bottom:none;}
+  .hero-stats{flex-wrap:wrap;}
+  .hero-corner{display:none;}
+  .ooda-arrow{display:none;}
+  .anat-row{flex-direction:column;}
+  .anat-key{min-width:unset;border-right:none;border-bottom:1px solid var(--border);}
+  .sec-num{display:none;}
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-scanlines"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-corner tl"></div><div class="hero-corner tr"></div>
+  <div class="hero-corner bl"></div><div class="hero-corner br"></div>
+  <div class="hero-eyebrow">
+    <div class="ey-line"></div>
+    <div class="ey-text">Panaversity Agent Factory · Part 1 · Chapter 14</div>
+    <div class="ey-line"></div>
+  </div>
+  <h1><span class="h1-ch">Chapter 14</span><span class="h1-main">GENERAL AGENTS</span></h1>
+  <p class="hero-sub">Working with Claude Code and Cowork — from terminal to desktop, from skill to business</p>
+  <div class="hero-pills">
+    <span class="pill">Claude Code</span><span class="pill">Claude Cowork</span><span class="pill">CLAUDE.md</span>
+    <span class="pill">MCP Servers</span><span class="pill">Agent Skills</span><span class="pill">Subagents</span>
+    <span class="pill">Hooks</span><span class="pill">Plugins</span><span class="pill">Agent Teams</span>
+    <span class="pill">Worktrees</span><span class="pill">OODA Loop</span><span class="pill">Digital FTE</span>
+  </div>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-num">41</div><div class="stat-label">Lessons</div></div>
+    <div class="stat"><div class="stat-num">5</div><div class="stat-label">Sections</div></div>
+    <div class="stat"><div class="stat-num">8</div><div class="stat-label">Claude Modes</div></div>
+    <div class="stat"><div class="stat-num">50+</div><div class="stat-label">Connectors</div></div>
+    <div class="stat"><div class="stat-num">52</div><div class="stat-label">Exercises</div></div>
+  </div>
+</section>
+
+<!-- NAV -->
+<nav class="sticky-nav">
+  <button class="nav-btn active" onclick="gS('overview')">Overview</button>
+  <button class="nav-btn" onclick="gS('section-a')"><span class="nb-num">A</span> Code Essentials</button>
+  <button class="nav-btn" onclick="gS('section-b')"><span class="nb-num">B</span> Skills & MCP</button>
+  <button class="nav-btn" onclick="gS('section-c')"><span class="nb-num">C</span> Teams</button>
+  <button class="nav-btn" onclick="gS('section-d')"><span class="nb-num">D</span> Cowork</button>
+  <button class="nav-btn" onclick="gS('section-e')"><span class="nb-num">E</span> Strategy</button>
+  <button class="nav-btn" onclick="gS('concepts')">Concepts</button>
+  <button class="nav-btn" onclick="gS('checklist')">Checklist</button>
+</nav>
+
+<!-- OVERVIEW -->
+<section id="overview">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">01</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag">Chapter Intro</span></div>
+      <div class="sec-title">The Claude Platform</div>
+      <p class="sec-desc">Claude in 2026 is not a single tool — it is eight integrated modes. Most people only ever use Chat. This chapter unlocks the professional-grade modes that build Digital FTEs.</p>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-bottom:56px;">
+    <div class="callout" style="--cl-color:var(--violet);">
+      <div class="cl-label">🧠 Core Concept — What is a General Agent?</div>
+      An AI that <strong>Observes, Orients, Decides, and Acts</strong> in a continuous loop — executing real system actions. Claude Code runs in the terminal (developers). Claude Cowork runs on the desktop (knowledge workers). Both are powered by the same <strong>Claude Agent SDK</strong>.
+    </div>
+    <div class="ooda-flow">
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--cyan);"><span class="ooda-emoji">👁️</span><span class="ooda-word">Observe</span></div><div class="ooda-desc">Read files &amp; environment</div></div>
+      <div class="ooda-arrow">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--violet);"><span class="ooda-emoji">🧭</span><span class="ooda-word">Orient</span></div><div class="ooda-desc">Reason about context</div></div>
+      <div class="ooda-arrow">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--gold);"><span class="ooda-emoji">⚡</span><span class="ooda-word">Decide</span></div><div class="ooda-desc">Choose next action</div></div>
+      <div class="ooda-arrow">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--green);"><span class="ooda-emoji">🤖</span><span class="ooda-word">Act</span></div><div class="ooda-desc">Execute in system</div></div>
+      <div class="ooda-loop-arrow">↺ loop</div>
+    </div>
+  </div>
+
+  <div class="sec-header reveal" style="margin-bottom:28px;">
+    <div class="sec-num" style="font-size:48px;margin-top:0;">08</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--violet);">Claude Modes</span></div>
+      <div class="sec-title" style="font-size:32px;">8 Ways to Use Claude</div>
+    </div>
+  </div>
+
+  <div class="grid-4 reveal">
+    <div class="glass-card" style="--gc-color:var(--muted2);"><div class="card-glow-top"></div><span class="card-icon" style="filter:none;opacity:.5;">💬</span><div class="card-tag" style="color:var(--muted2);">Starting Point</div><div class="card-title" style="color:var(--muted);">Chat</div><div class="card-body">Conversational Q&amp;A. Where most people start and stay. Prerequisite for everything.</div><div class="card-footer" style="color:var(--muted2);">Prerequisite</div></div>
+    <div class="glass-card" style="--gc-color:var(--cyan);"><div class="card-glow-top"></div><span class="card-icon">🖥️</span><div class="card-tag">Desktop Agent</div><div class="card-title">Cowork</div><div class="card-body">AI coworker that works on your actual files on your machine. Desktop interface for knowledge workers.</div><div class="card-footer">→ Section D</div></div>
+    <div class="glass-card" style="--gc-color:var(--violet);"><div class="card-glow-top"></div><span class="card-icon">📁</span><div class="card-tag">Persistence</div><div class="card-title">Projects</div><div class="card-body">Save prompts, files, and context in one persistent workspace that survives across sessions.</div><div class="card-footer">→ Chapter 15</div></div>
+    <div class="glass-card" style="--gc-color:var(--gold);"><div class="card-glow-top"></div><span class="card-icon">⚙️</span><div class="card-tag">In-Chat Apps</div><div class="card-title">Artifacts</div><div class="card-body">Interactive apps, dashboards, and tools built and run directly inside the chat interface.</div><div class="card-footer">→ Part 2</div></div>
+    <div class="glass-card" style="--gc-color:var(--green);"><div class="card-glow-top"></div><span class="card-icon">📊</span><div class="card-tag">Spreadsheets</div><div class="card-title">Excel</div><div class="card-body">Claude inside your spreadsheets — reads data, writes formulas, builds charts, automates analysis.</div><div class="card-footer">→ Part 3</div></div>
+    <div class="glass-card" style="--gc-color:var(--orange);"><div class="card-glow-top"></div><span class="card-icon">🔗</span><div class="card-tag">Integrations</div><div class="card-title">Connectors</div><div class="card-body">Link Claude to Gmail, Drive, Slack, Notion, Figma, and 50+ more via MCP.</div><div class="card-footer">→ Section B (MCP)</div></div>
+    <div class="glass-card" style="--gc-color:var(--pink);"><div class="card-glow-top"></div><span class="card-icon">🔌</span><div class="card-tag">Bundles</div><div class="card-title">Plugins</div><div class="card-body">Pre-built agent packs for roles: sales, marketing, legal, finance, strategy.</div><div class="card-footer">→ Section C + Part 3</div></div>
+    <div class="glass-card" style="--gc-color:#54a0ff;"><div class="card-glow-top"></div><span class="card-icon">🧩</span><div class="card-tag">Templates</div><div class="card-title">Skills</div><div class="card-body">Reusable task templates — Persona + Questions + Principles — giving Claude specialist knowledge.</div><div class="card-footer">→ Section B</div></div>
+  </div>
+
+  <div class="callout reveal" style="--cl-color:var(--green);margin-top:40px;">
+    <div class="cl-label">💡 The Key Insight</div>
+    When you build a <strong>Digital FTE</strong> you are <em>not</em> building a chatbot. You are composing Skills, wiring Connectors, packaging Plugins, and deploying through Cowork or Claude Code. <strong>General Agents BUILD Custom Agents.</strong>
+  </div>
+</div>
+</section>
+
+<!-- SECTION A -->
+<section id="section-a">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">A</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag">Lessons 1–7</span></div>
+      <div class="sec-title">Claude Code<br>Essentials</div>
+      <p class="sec-desc">From zero to a working Claude Code setup — installation, CLI mastery, CLAUDE.md, and personal customization.</p>
+    </div>
+  </div>
+
+  <div class="lesson-strip reveal" style="margin-bottom:40px;">
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L1</div><div class="lesson-content"><div class="lesson-name">Claude Code Origin Story</div><div class="lesson-blurb">Why Claude Code exists — Product Overhang insight, filesystem as universal interface, Boris Cherny's vision at Anthropic.</div><div class="lesson-tags-inline"><span class="ltag">History</span><span class="ltag">Product Overhang</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L2</div><div class="lesson-content"><div class="lesson-name">Installing & Authenticating Claude Code</div><div class="lesson-blurb">Official path via Claude Pro/Max subscription. Node.js ≥ 18. Global npm install.</div><div class="lesson-tags-inline"><span class="ltag">Setup</span><span class="ltag">npm</span><span class="ltag">Auth</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L3</div><div class="lesson-content"><div class="lesson-name">Free Claude Code Setup</div><div class="lesson-blurb">Use OpenRouter, Google Gemini CLI, or DeepSeek as free/cheap model backends for Claude Code.</div><div class="lesson-tags-inline"><span class="ltag">OpenRouter</span><span class="ltag">Gemini</span><span class="ltag">DeepSeek</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L4</div><div class="lesson-content"><div class="lesson-name">Hello Claude: CLI Interface</div><div class="lesson-blurb">Slash commands, permission loops (y/a/n), safe usage patterns, and your first real conversation.</div><div class="lesson-tags-inline"><span class="ltag">CLI</span><span class="ltag">Slash Commands</span><span class="ltag">Permissions</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L5</div><div class="lesson-content"><div class="lesson-name">CLAUDE.md Context Files</div><div class="lesson-blurb">Persistent project memory — eliminates repetitive context setup. Keep under 60 lines for best results.</div><div class="lesson-tags-inline"><span class="ltag">Context</span><span class="ltag">Memory</span><span class="ltag">Team</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L6</div><div class="lesson-content"><div class="lesson-name">Practical Problem-Solving Exercises</div><div class="lesson-blurb">27 hands-on exercises building decomposition, spec writing, and quality verification skills.</div><div class="lesson-tags-inline"><span class="ltag">27 Exercises</span><span class="ltag">Problem Solving</span></div></div></div>
+    <div class="lesson-row"><div class="lesson-num-badge" style="--lr-color:var(--cyan);">L7</div><div class="lesson-content"><div class="lesson-name">Teach Claude Your Way of Working</div><div class="lesson-blurb">User-level, project-level, and inline custom instructions. Align Claude to your personal and team standards.</div><div class="lesson-tags-inline"><span class="ltag">Custom Instructions</span><span class="ltag">Style</span></div></div></div>
+  </div>
+
+  <div class="fdiv">Installation & CLI</div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="code-wrap">
+        <div class="code-topbar"><div class="code-dots"><span class="cd1"></span><span class="cd2"></span><span class="cd3"></span></div><div class="code-label">terminal — install & auth</div></div>
+        <div class="code-body"><span class="cc"># 1. Install globally</span>
+<span class="ck">npm</span> install -g @anthropic-ai/claude-code
+
+<span class="cc"># 2. Authenticate (opens browser)</span>
+<span class="ck">claude</span>
+
+<span class="cc"># 3. Start in your project</span>
+<span class="ck">cd</span> my-project && <span class="ck">claude</span>
+
+<span class="cc"># Requirements: Node.js >= 18</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="code-wrap">
+        <div class="code-topbar"><div class="code-dots"><span class="cd1"></span><span class="cd2"></span><span class="cd3"></span></div><div class="code-label">essential slash commands</div></div>
+        <div class="code-body"><span class="cc"># Navigation</span>
+<span class="ch">/help</span>     <span class="cc">→ show all commands</span>
+<span class="ch">/status</span>   <span class="cc">→ view current config</span>
+
+<span class="cc"># Context management</span>
+<span class="ch">/clear</span>    <span class="cc">→ wipe conversation</span>
+<span class="ch">/compact</span>  <span class="cc">→ compress to summary</span>
+<span class="ch">/new</span>      <span class="cc">→ fresh session</span>
+<span class="ch">/resume</span>   <span class="cc">→ continue previous</span>
+
+<span class="cc"># Permission loop</span>
+<span class="cs">y</span> → once  <span class="cs">a</span> → always  <span class="cn">n</span> → deny</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fdiv">CLAUDE.md</div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="callout" style="--cl-color:var(--cyan);margin-bottom:16px;">
+        <div class="cl-label">What is CLAUDE.md?</div>
+        A Markdown file at project root Claude reads <strong>automatically</strong> at session start. It is your agent's persistent long-term memory — no more re-explaining your project.
+      </div>
+      <div class="anatomy">
+        <div class="anat-row"><div class="anat-key" style="--ak-color:var(--cyan);">Project Overview</div><div class="anat-val">What this codebase does, tech stack, architecture</div></div>
+        <div class="anat-row"><div class="anat-key" style="--ak-color:var(--cyan);">File Structure</div><div class="anat-val">Directory tree, key files, where to find things</div></div>
+        <div class="anat-row"><div class="anat-key" style="--ak-color:var(--cyan);">Conventions</div><div class="anat-val">Code style, naming patterns, commit format</div></div>
+        <div class="anat-row"><div class="anat-key" style="--ak-color:var(--cyan);">Run Commands</div><div class="anat-val">Dev server, tests, build, deploy commands</div></div>
+        <div class="anat-row"><div class="anat-key" style="--ak-color:var(--muted);">Team Memory</div><div class="anat-val">Decisions made, known issues, TODO items</div></div>
+      </div>
+      <div class="callout" style="--cl-color:var(--orange);margin-top:14px;">
+        <div class="cl-label">⚠️ Best Practice</div>
+        Keep CLAUDE.md under <strong>60 lines</strong>. Beyond that, signal-to-noise degrades. (See Chapter 15: Context Engineering.)
+      </div>
+    </div>
+    <div>
+      <div class="code-wrap">
+        <div class="code-topbar"><div class="code-dots"><span class="cd1"></span><span class="cd2"></span><span class="cd3"></span></div><div class="code-label">CLAUDE.md — example</div></div>
+        <div class="code-body"><span class="ch"># My Project</span>
+
+<span class="ch">## Stack</span>
+Next.js 15, Neon DB, Drizzle ORM
+TypeScript, Tailwind CSS, shadcn/ui
+
+<span class="ch">## Commands</span>
+- <span class="cs">npm run dev</span>     → localhost:3000
+- <span class="cs">npm run db:push</span> → push schema
+- <span class="cs">npm test</span>        → run all tests
+
+<span class="ch">## Conventions</span>
+- Components: PascalCase in /components
+- API: kebab-case in /app/api
+- Use server actions for mutations
+- Zod for all validation
+
+<span class="ch">## Known Issues</span>
+- Auth middleware needs refactor
+- Image upload timeout >10MB</div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION B -->
+<section id="section-b" style="--s-color:var(--violet);">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">B</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--violet);">Lessons 8–14</span></div>
+      <div class="sec-title">Skills, Subagents<br>& MCP</div>
+      <p class="sec-desc">Package reusable expertise into Skills, orchestrate complex work with Subagents, connect external systems via MCP.</p>
+    </div>
+  </div>
+
+  <div class="callout reveal" style="--cl-color:var(--violet);margin-bottom:28px;">
+    <div class="cl-label">Definition: Agent Skill</div>
+    A <strong>Skill</strong> is a reusable, named prompt template packaging specialist knowledge into a single activatable unit. The atomic formula: <strong>Persona + Questions + Principles</strong>.
+  </div>
+
+  <div class="skill-trio reveal" style="margin-bottom:40px;">
+    <div class="skill-part"><span class="skill-part-icon">🎭</span><div class="skill-part-name" style="--sp-color:var(--violet);">Persona</div><div class="skill-part-body">Who Claude <em>is</em> when this skill activates. Role, expertise level, communication style, and domain knowledge the agent adopts.</div></div>
+    <div class="skill-part"><span class="skill-part-icon">❓</span><div class="skill-part-name" style="--sp-color:var(--cyan);">Questions</div><div class="skill-part-body">What Claude <em>asks</em> before proceeding. Clarifying questions that surface requirements and ambiguities before any action is taken.</div></div>
+    <div class="skill-part"><span class="skill-part-icon">📋</span><div class="skill-part-name" style="--sp-color:var(--green);">Principles</div><div class="skill-part-body">Rules and heuristics Claude <em>follows</em> throughout. Quality standards, output formats, constraints, and domain-specific best practices.</div></div>
+  </div>
+
+  <div class="fdiv">Subagents & Orchestration</div>
+
+  <div class="grid-2 reveal" style="margin-bottom:40px;">
+    <div>
+      <div class="callout" style="--cl-color:var(--green);">
+        <div class="cl-label">What are Subagents?</div>
+        When a task exceeds a single agent's scope, Claude automatically spawns <strong>subagents</strong> — specialized Claude instances that run in parallel or sequence to divide complex work.
+      </div>
+      <div style="padding:24px 0;display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;"><div class="ooda-circle" style="width:56px;height:56px;--on-color:var(--cyan);"><span style="font-size:16px;">🧠</span></div><div><div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:var(--cyan);">Orchestrator</div><div style="font-size:11px;color:var(--muted);">Plans, delegates, synthesizes</div></div></div>
+        <div style="margin-left:28px;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--border2);font-family:'JetBrains Mono',monospace;">└─</span><div class="ooda-circle" style="width:40px;height:40px;--on-color:var(--violet);"><span style="font-size:13px;">🔍</span></div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--violet);">Sub-Agent 1 · Research</div></div>
+          <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--border2);font-family:'JetBrains Mono',monospace;">└─</span><div class="ooda-circle" style="width:40px;height:40px;--on-color:var(--orange);"><span style="font-size:13px;">⚙️</span></div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--orange);">Sub-Agent 2 · Build</div></div>
+          <div style="display:flex;align-items:center;gap:10px;"><span style="color:var(--border2);font-family:'JetBrains Mono',monospace;">└─</span><div class="ooda-circle" style="width:40px;height:40px;--on-color:var(--green);"><span style="font-size:13px;">✅</span></div><div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--green);">Sub-Agent 3 · Review</div></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="hbar"><div class="hbar-icon">⚡</div><div><div class="hbar-title">Parallel Execution</div><div class="hbar-desc">Independent tasks run simultaneously — dramatically faster for research + implementation.</div></div></div>
+      <div class="hbar"><div class="hbar-icon">🔒</div><div><div class="hbar-title">Context Isolation</div><div class="hbar-desc">Each subagent has its own context window, preventing cross-task contamination.</div></div></div>
+      <div class="hbar"><div class="hbar-icon">🔀</div><div><div class="hbar-title">Result Synthesis</div><div class="hbar-desc">Orchestrator collects and combines subagent outputs into a coherent final result.</div></div></div>
+      <div class="hbar"><div class="hbar-icon">🤖</div><div><div class="hbar-title">Automatic Delegation</div><div class="hbar-desc">Claude decides when to spawn subagents based on task complexity — no manual setup.</div></div></div>
+    </div>
+  </div>
+
+  <div class="fdiv">MCP & Token Optimization</div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="callout" style="--cl-color:var(--orange);">
+        <div class="cl-label">Model Context Protocol (MCP)</div>
+        An open standard that <strong>safely connects Claude to external systems</strong>: databases, APIs, SaaS tools. Each MCP server exposes typed tools Claude can call with permission.
+      </div>
+      <div style="margin-top:16px;">
+        <div class="hbar"><div class="hbar-icon">🗄️</div><div><div class="hbar-title">Databases</div><div class="hbar-desc">PostgreSQL, SQLite, MongoDB, Supabase</div></div></div>
+        <div class="hbar"><div class="hbar-icon">📧</div><div><div class="hbar-title">Communication</div><div class="hbar-desc">Gmail, Slack, Notion, Linear, Jira</div></div></div>
+        <div class="hbar"><div class="hbar-icon">☁️</div><div><div class="hbar-title">Cloud & Dev Tools</div><div class="hbar-desc">GitHub, Vercel, AWS, Linear</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="callout" style="--cl-color:var(--gold);">
+        <div class="cl-label">L13 · Compiling MCP → Skills</div>
+        Raw MCP schemas consume thousands of tokens. Compiling collapses this to a cached, compact representation — <strong>80–98% reduction</strong>.
+      </div>
+      <div class="token-vis" style="margin-top:16px;">
+        <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;color:var(--gold);">Token Usage Comparison</div>
+        <div class="token-row">
+          <div class="token-row-header"><span style="color:var(--muted);">Raw MCP Schema</span><span style="color:var(--orange);">~8,000 tokens</span></div>
+          <div class="token-bar-bg"><div class="token-bar-fill" style="width:100%;background:var(--orange);"></div></div>
+        </div>
+        <div class="token-row">
+          <div class="token-row-header"><span style="color:var(--muted);">Compiled Skill</span><span style="color:var(--green);">~160–400 tokens</span></div>
+          <div class="token-bar-bg"><div class="token-bar-fill" style="width:5%;background:var(--green);"></div></div>
+        </div>
+        <div style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);margin-top:10px;">80–98% reduction ↓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fdiv">Settings Hierarchy</div>
+
+  <div class="anatomy reveal">
+    <div class="anat-row"><div class="anat-key" style="--ak-color:var(--violet);">1 · Inline (highest)</div><div class="anat-val">Instructions passed directly in the message. <strong>Overrides everything.</strong></div></div>
+    <div class="anat-row"><div class="anat-key" style="--ak-color:var(--violet);">2 · Project .claude/</div><div class="anat-val">Settings in the project's <code>.claude</code> directory. Shared with team via git.</div></div>
+    <div class="anat-row"><div class="anat-key" style="--ak-color:var(--violet);">3 · Project CLAUDE.md</div><div class="anat-val">Context file at project root. Sets project-wide behavior and memory.</div></div>
+    <div class="anat-row"><div class="anat-key" style="--ak-color:var(--muted);">4 · User ~/.claude/</div><div class="anat-val">Global user settings. Apply when no project settings override.</div></div>
+    <div class="anat-row"><div class="anat-key" style="--ak-color:var(--muted2);">5 · Defaults (lowest)</div><div class="anat-val">Claude's built-in defaults. Used only when nothing else is configured.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION C -->
+<section id="section-c" style="--s-color:var(--orange);">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">C</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--orange);">Lessons 15–23</span></div>
+      <div class="sec-title">Extensibility<br>& Teams</div>
+      <p class="sec-desc">Hooks for event-driven automation, Plugins that bundle workflows, the Ralph Wiggum Loop, Agent Teams, Worktrees, and Remote Control.</p>
+    </div>
+  </div>
+
+  <div class="grid-3 reveal" style="margin-bottom:40px;">
+    <div class="glass-card" style="--gc-color:var(--orange);"><div class="card-glow-top"></div><span class="card-icon">⚡</span><div class="card-tag" style="color:var(--orange);">L15 · Event-Driven</div><div class="card-title">Hooks</div><div class="card-body">Scripts triggered by Claude Code events. <code>pre-tool-use</code> to validate/block, <code>post-tool-use</code> to transform, <code>notification</code> to pipe to Slack/email.</div></div>
+    <div class="glass-card" style="--gc-color:var(--pink);"><div class="card-glow-top"></div><span class="card-icon">🔌</span><div class="card-tag" style="color:var(--pink);">L16 · Bundles</div><div class="card-title">Plugins</div><div class="card-body">Installable packages combining skills, connectors, slash commands, and sub-agents for a specific domain. Pre-built: StratArts, sales, legal, finance.</div></div>
+    <div class="glass-card" style="--gc-color:var(--green);"><div class="card-glow-top"></div><span class="card-icon">🔄</span><div class="card-tag" style="color:var(--green);">L17 · Self-Correction</div><div class="card-title">Ralph Wiggum Loop</div><div class="card-body">Claude <strong>runs → observes → identifies failures → fixes → reruns</strong> autonomously until verification passes. No manual intervention required.</div></div>
+  </div>
+
+  <div class="callout reveal" style="--cl-color:var(--green);margin-bottom:32px;">
+    <div class="cl-label">The Ralph Wiggum Loop — Flow</div>
+    <div class="ooda-flow" style="padding:20px 0;">
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--cyan);width:72px;height:72px;"><span class="ooda-emoji" style="font-size:16px;">▶️</span><span class="ooda-word" style="font-size:9px;">Execute</span></div></div>
+      <div class="ooda-arrow" style="font-size:14px;">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--violet);width:72px;height:72px;"><span class="ooda-emoji" style="font-size:16px;">🔍</span><span class="ooda-word" style="font-size:9px;">Observe</span></div></div>
+      <div class="ooda-arrow" style="font-size:14px;">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--orange);width:72px;height:72px;"><span class="ooda-emoji" style="font-size:16px;">🐛</span><span class="ooda-word" style="font-size:9px;">Identify</span></div></div>
+      <div class="ooda-arrow" style="font-size:14px;">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--gold);width:72px;height:72px;"><span class="ooda-emoji" style="font-size:16px;">🔧</span><span class="ooda-word" style="font-size:9px;">Fix</span></div></div>
+      <div class="ooda-arrow" style="font-size:14px;">→</div>
+      <div class="ooda-node"><div class="ooda-circle" style="--on-color:var(--green);width:72px;height:72px;"><span class="ooda-emoji" style="font-size:16px;">✅</span><span class="ooda-word" style="font-size:9px;">Verify</span></div></div>
+      <div class="ooda-loop-arrow">↺ if fail</div>
+    </div>
+  </div>
+
+  <div class="fdiv">Agent Teams</div>
+
+  <div class="grid-2 reveal">
+    <div>
+      <div class="callout" style="--cl-color:var(--cyan);">
+        <div class="cl-label">L20 · Agent Teams</div>
+        Coordinate multiple Claude instances with defined roles using <code>TeamCreate</code>, <code>TaskCreate</code>, and <code>SendMessage</code>.
+      </div>
+      <div style="margin-top:16px;">
+        <div class="hbar"><div class="hbar-icon">🏭</div><div><div class="hbar-title">TeamCreate</div><div class="hbar-desc">Spin up a named team with defined roles and communication channels.</div></div></div>
+        <div class="hbar"><div class="hbar-icon">📋</div><div><div class="hbar-title">TaskCreate</div><div class="hbar-desc">Assign tasks with defined inputs, outputs, and success criteria.</div></div></div>
+        <div class="hbar"><div class="hbar-icon">📨</div><div><div class="hbar-title">SendMessage</div><div class="hbar-desc">Pass results, errors, and status updates between agents.</div></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="code-wrap">
+        <div class="code-topbar"><div class="code-dots"><span class="cd1"></span><span class="cd2"></span><span class="cd3"></span></div><div class="code-label">worktrees & remote — L22–23</div></div>
+        <div class="code-body"><span class="cc"># L22 — Parallel agent isolation</span>
+<span class="ck">git</span> worktree add ../feat-a feature-a
+<span class="ck">git</span> worktree add ../feat-b feature-b
+
+<span class="cc"># Run agents in separate branches</span>
+<span class="ck">cd</span> ../feat-a && <span class="ck">claude</span> &
+<span class="ck">cd</span> ../feat-b && <span class="ck">claude</span> &
+
+<span class="cc"># L23 — Remote Control relay</span>
+<span class="cc"># On your dev machine:</span>
+<span class="ck">claude</span> --relay
+
+<span class="cc"># From phone/tablet → Dispatch tasks</span>
+<span class="cc"># to your local machine remotely</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION D -->
+<section id="section-d" style="--s-color:var(--green);">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">D</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--green);">Lessons 25–36</span></div>
+      <div class="sec-title">Claude Cowork</div>
+      <p class="sec-desc">Same agent SDK — different interface. For knowledge workers, managers, non-developers. Agentic AI meets the desktop.</p>
+    </div>
+  </div>
+
+  <div class="callout reveal" style="--cl-color:var(--green);">
+    <div class="cl-label">Core Distinction</div>
+    Claude Code and Cowork are the <strong>same agent</strong> on the same Claude Agent SDK. Code lives in the terminal (developer). Cowork lives on the desktop (knowledge worker).
+  </div>
+
+  <div style="margin-top:24px;" class="reveal">
+    <table class="ctable">
+      <thead><tr><th>Feature</th><th>Claude Code</th><th>Claude Cowork</th></tr></thead>
+      <tbody>
+        <tr><td class="row-label">Interface</td><td>Terminal / CLI</td><td>Desktop App</td></tr>
+        <tr><td class="row-label">Primary User</td><td>Developers</td><td>Knowledge Workers</td></tr>
+        <tr><td class="row-label">File Access</td><td><span class="chk">✓</span> Full filesystem</td><td><span class="chk">✓</span> Folder permissions</td></tr>
+        <tr><td class="row-label">Browser Integration</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> Claude in Chrome</td></tr>
+        <tr><td class="row-label">Computer Use (GUI)</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> Screen control</td></tr>
+        <tr><td class="row-label">Dispatch from Mobile</td><td>Via Remote Control</td><td><span class="chk">✓</span> Native</td></tr>
+        <tr><td class="row-label">50+ Connectors</td><td><span class="chk">✓</span> Via config</td><td><span class="chk">✓</span> Via UI</td></tr>
+        <tr><td class="row-label">Required Expertise</td><td>Developer</td><td>None</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="fdiv">Cowork Lessons</div>
+
+  <div class="grid-3 reveal">
+    <div class="glass-card" style="--gc-color:var(--green);"><div class="card-glow-top"></div><span class="card-icon">🌐</span><div class="card-tag" style="color:var(--green);">L29</div><div class="card-title">Claude in Chrome</div><div class="card-body">Browser extension extending Cowork into the web — filling forms, extracting page data, automating web-based workflows without code.</div></div>
+    <div class="glass-card" style="--gc-color:var(--cyan);"><div class="card-glow-top"></div><span class="card-icon">🔗</span><div class="card-tag" style="color:var(--cyan);">L30</div><div class="card-title">Plugins & Connectors</div><div class="card-body">Connect to Google Workspace (Docs, Sheets, Drive, Gmail), Notion, Slack, Figma, and 50+ services via the Plugin ecosystem.</div></div>
+    <div class="glass-card" style="--gc-color:var(--orange);"><div class="card-glow-top"></div><span class="card-icon">🛡️</span><div class="card-tag" style="color:var(--orange);">L31</div><div class="card-title">Safety & Limitations</div><div class="card-body">Cowork's safety model — what needs confirmation, what's blocked by default, the roadmap of upcoming agentic capabilities.</div></div>
+    <div class="glass-card" style="--gc-color:var(--violet);"><div class="card-glow-top"></div><span class="card-icon">📄</span><div class="card-tag" style="color:var(--violet);">L32</div><div class="card-title">Built-in Doc Skills</div><div class="card-body">Native support for <strong>docx, xlsx, pptx, pdf</strong> — read, edit, summarize, generate, and transform documents without manual export/import.</div></div>
+    <div class="glass-card" style="--gc-color:var(--pink);"><div class="card-glow-top"></div><span class="card-icon">📱</span><div class="card-tag" style="color:var(--pink);">L33</div><div class="card-title">Dispatch</div><div class="card-body">Assign tasks from mobile, tablet, or another machine. Cowork executes asynchronously on your main desktop while you're away.</div></div>
+    <div class="glass-card" style="--gc-color:var(--gold);"><div class="card-glow-top"></div><span class="card-icon">🖥️</span><div class="card-tag" style="color:var(--gold);">L34</div><div class="card-title">Computer Use</div><div class="card-body">Claude controls your screen — clicking, typing, and navigating desktop GUIs autonomously. The ultimate agentic capability for complex visual workflows.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- SECTION E -->
+<section id="section-e" style="--s-color:var(--gold);">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">E</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--gold);">Lessons 37–41</span></div>
+      <div class="sec-title">Strategy &<br>Assessment</div>
+      <p class="sec-desc">Decision frameworks, monetization, cross-vendor portability, MBA strategy tools, and the 50-question chapter quiz.</p>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-bottom:40px;">
+    <div class="callout" style="--cl-color:var(--gold);"><div class="cl-label">L37 · Code vs. Cowork: Decision Framework</div></div>
+    <table class="ctable" style="margin-top:16px;">
+      <thead><tr><th>Situation</th><th>Claude Code ✓</th><th>Claude Cowork ✓</th></tr></thead>
+      <tbody>
+        <tr><td>Working with code &amp; git</td><td><span class="chk">✓</span> Native git, LSP, CLI</td><td><span class="ex">—</span></td></tr>
+        <tr><td>Non-developer team</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> No terminal needed</td></tr>
+        <tr><td>Browser workflows</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> Claude in Chrome</td></tr>
+        <tr><td>Bash / scripting</td><td><span class="chk">✓</span> Direct bash access</td><td><span class="ex">—</span></td></tr>
+        <tr><td>Office documents</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> Built-in doc skills</td></tr>
+        <tr><td>CI/CD pipelines</td><td><span class="chk">✓</span> Headless automation</td><td><span class="ex">—</span></td></tr>
+        <tr><td>GUI app automation</td><td><span class="ex">—</span></td><td><span class="chk">✓</span> Computer Use</td></tr>
+        <tr><td>Multi-agent work</td><td><span class="chk">✓</span> TeamCreate</td><td><span class="chk">✓</span> Plugin ecosystem</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="fdiv">Skills → Business</div>
+
+  <div class="grid-3 reveal" style="margin-bottom:40px;">
+    <div class="glass-card" style="--gc-color:var(--cyan);"><div class="card-glow-top"></div><span class="card-icon">🛠️</span><div class="card-tag" style="color:var(--cyan);">Stage 1</div><div class="card-title">Build the Skill</div><div class="card-body">Package domain expertise into a reusable skill with Persona + Questions + Principles. Test and refine. Keep under 60 lines.</div></div>
+    <div class="glass-card" style="--gc-color:var(--violet);"><div class="card-glow-top"></div><span class="card-icon">📦</span><div class="card-tag" style="color:var(--violet);">Stage 2</div><div class="card-title">Package as Plugin</div><div class="card-body">Bundle your skill with connectors, slash commands, and sub-agents into an installable, domain-specific Plugin.</div></div>
+    <div class="glass-card" style="--gc-color:var(--gold);"><div class="card-glow-top"></div><span class="card-icon">💰</span><div class="card-tag" style="color:var(--gold);">Stage 3</div><div class="card-title">Deploy as Digital FTE</div><div class="card-body">Sell as a Digital FTE product with outcome-based pricing. <strong>$100–400B agentic AI market.</strong></div></div>
+  </div>
+
+  <div class="fdiv">Cross-Vendor Portability (L39)</div>
+
+  <div class="reveal">
+    <div class="callout" style="--cl-color:var(--pink);"><div class="cl-label">Your Skills Are Portable</div>Claude Code concepts map directly to OpenAI Codex, Google Gemini CLI, and emerging standards. <strong>Your expertise transfers across vendors.</strong></div>
+    <table class="ctable" style="margin-top:16px;">
+      <thead><tr><th>Claude Code</th><th>OpenAI Codex</th><th>Gemini CLI</th></tr></thead>
+      <tbody>
+        <tr><td class="row-label">CLAUDE.md</td><td>AGENTS.md</td><td>GEMINI.md</td></tr>
+        <tr><td class="row-label">Skills</td><td>Custom Instructions</td><td>System Instructions</td></tr>
+        <tr><td class="row-label">MCP Servers</td><td>Tool Plugins</td><td>Extensions</td></tr>
+        <tr><td class="row-label">Hooks</td><td>Event Callbacks</td><td>Lifecycle Hooks</td></tr>
+        <tr><td class="row-label">Agent Teams</td><td>Multi-Agent Framework</td><td>Agent Pools</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</section>
+
+<!-- CONCEPTS -->
+<section id="concepts" style="--s-color:var(--pink);">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">◈</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag" style="--s-color:var(--pink);">Glossary</span></div>
+      <div class="sec-title">Key Concepts</div>
+      <p class="sec-desc">Core vocabulary and mental models from Chapter 14.</p>
+    </div>
+  </div>
+  <div class="grid-3 reveal">
+    <div class="glass-card" style="--gc-color:var(--cyan);"><div class="card-glow-top"></div><span class="card-icon">🤖</span><div class="card-tag" style="color:var(--cyan);">Core Concept</div><div class="card-title">General Agent</div><div class="card-body">An AI that observes, orients, decides, and acts in a loop — executing real system actions via the OODA loop, not just generating text.</div></div>
+    <div class="glass-card" style="--gc-color:var(--violet);"><div class="card-glow-top"></div><span class="card-icon">📄</span><div class="card-tag" style="color:var(--violet);">Context</div><div class="card-title">CLAUDE.md</div><div class="card-body">Markdown file at project root Claude reads automatically. Stores project context, conventions, and team memory. Keep under 60 lines.</div></div>
+    <div class="glass-card" style="--gc-color:var(--green);"><div class="card-glow-top"></div><span class="card-icon">🧩</span><div class="card-tag" style="color:var(--green);">Extensibility</div><div class="card-title">Agent Skill</div><div class="card-body">Reusable prompt template: Persona + Questions + Principles. The atomic unit of extensibility and the path to monetization.</div></div>
+    <div class="glass-card" style="--gc-color:var(--orange);"><div class="card-glow-top"></div><span class="card-icon">🔌</span><div class="card-tag" style="color:var(--orange);">Standard</div><div class="card-title">MCP</div><div class="card-body">Model Context Protocol — safely connects Claude to external systems. Compile to Skills for 80–98% token savings.</div></div>
+    <div class="glass-card" style="--gc-color:var(--gold);"><div class="card-glow-top"></div><span class="card-icon">👥</span><div class="card-tag" style="color:var(--gold);">Multi-Agent</div><div class="card-title">Agent Teams</div><div class="card-body">Coordinated Claude instances orchestrated via TeamCreate, TaskCreate, and SendMessage for parallel complex workflows.</div></div>
+    <div class="glass-card" style="--gc-color:#54a0ff;"><div class="card-glow-top"></div><span class="card-icon">🌿</span><div class="card-tag" style="color:#54a0ff;">Isolation</div><div class="card-title">Git Worktrees</div><div class="card-body">Separate working directories on different branches — multiple agents work in parallel without cross-contamination.</div></div>
+    <div class="glass-card" style="--gc-color:var(--pink);"><div class="card-glow-top"></div><span class="card-icon">🔄</span><div class="card-tag" style="color:var(--pink);">Automation</div><div class="card-title">Ralph Wiggum Loop</div><div class="card-body">Self-correcting workflow: execute → observe → identify → fix → verify → repeat until passing. Fully autonomous iteration.</div></div>
+    <div class="glass-card" style="--gc-color:var(--cyan);"><div class="card-glow-top"></div><span class="card-icon">📦</span><div class="card-tag" style="color:var(--cyan);">Packaging</div><div class="card-title">Plugin</div><div class="card-body">Installable bundle combining skills, connectors, slash commands, and sub-agents for a specific domain. Deployable, sellable product unit.</div></div>
+    <div class="glass-card" style="--gc-color:var(--gold);"><div class="card-glow-top"></div><span class="card-icon">👤</span><div class="card-tag" style="color:var(--gold);">Product</div><div class="card-title">Digital FTE</div><div class="card-body">An AI Agent engineered to own entire business functions. Built from Skills + Connectors + Plugins. The monetization target of this chapter.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- CHECKLIST -->
+<section id="checklist">
+<div class="container">
+  <div class="sec-header reveal">
+    <div class="sec-num">✓</div>
+    <div>
+      <div class="sec-eyebrow"><span class="sec-tag">Progress Tracker</span></div>
+      <div class="sec-title">Learning Checklist</div>
+      <p class="sec-desc">Track your Chapter 14 progress. Click any item to mark it complete.</p>
+    </div>
+  </div>
+  <div class="check-grid reveal">
+    <div class="check-box">
+      <div class="check-header"><div class="check-header-icon">📦</div><div class="check-header-title" style="--ch-color:var(--cyan);">Section A: Claude Code Essentials</div></div>
+      <div class="check-items">
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Installed Claude Code with <code>npm install -g</code></div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Authenticated and ran first session</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Created first CLAUDE.md file (under 60 lines)</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Mastered slash commands: /help, /clear, /compact</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Set up custom instructions in ~/.claude/</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Completed 27 problem-solving exercises (L6)</div></div>
+      </div>
+    </div>
+    <div class="check-box">
+      <div class="check-header"><div class="check-header-icon">🔧</div><div class="check-header-title" style="--ch-color:var(--violet);">Section B: Skills & MCP</div></div>
+      <div class="check-items">
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Understood Skill anatomy: Persona + Questions + Principles</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Built and tested your first Agent Skill</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Configured an MCP server integration</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Compiled MCP to Skill (80–98% token reduction)</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Understood the 5-level Settings Hierarchy</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Completed 27 Skills exercises (L10)</div></div>
+      </div>
+    </div>
+    <div class="check-box">
+      <div class="check-header"><div class="check-header-icon">⚡</div><div class="check-header-title" style="--ch-color:var(--orange);">Section C: Extensibility & Teams</div></div>
+      <div class="check-items">
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Configured a pre-tool-use or post-tool-use Hook</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Installed and used the StratArts Plugin</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Understood the Ralph Wiggum self-correction loop</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Created an Agent Team with TeamCreate</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Set up Git Worktrees for parallel agents</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Configured Remote Control relay</div></div>
+      </div>
+    </div>
+    <div class="check-box">
+      <div class="check-header"><div class="check-header-icon">🖥️</div><div class="check-header-title" style="--ch-color:var(--green);">Sections D & E: Cowork & Strategy</div></div>
+      <div class="check-items">
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Installed Claude Cowork desktop app</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Connected a Connector (Google/Slack/Notion)</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Used Claude in Chrome for web automation</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Applied the Code vs. Cowork Decision Framework</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Identified a skill to monetize as a Digital FTE</div></div>
+        <div class="check-item" onclick="tog(this)"><div class="check-box-ui"></div><div class="check-text">Passed the Chapter 14 Quiz (50 questions)</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- FOOTER -->
+<div class="guide-footer">
+  <h2>READY TO BUILD?</h2>
+  <p>Chapter 14 gives you the tools.<br>Your domain expertise + Agent Skills = Digital FTE worth selling.</p>
+  <a class="footer-cta" href="https://agentfactory.panaversity.org/docs/General-Agents-Foundations/general-agents" target="_blank">→ Read the Full Chapter</a>
+  <p style="margin-top:40px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--border2);letter-spacing:.1em;">PANAVERSITY AGENT FACTORY · PART 1 · CHAPTER 14 · 2026</p>
+</div>
+
+<script>
+/* Particles */
+(function(){
+  const c=document.getElementById('particles'),ctx=c.getContext('2d');
+  let W,H,pts=[];
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  resize();window.addEventListener('resize',resize);
+  for(let i=0;i<55;i++)pts.push({x:Math.random()*2000,y:Math.random()*1400,r:Math.random()*1.2+.3,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.18,a:Math.random()*.5+.15});
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    pts.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle=`rgba(0,229,255,${p.a})`;ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+function gS(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});}
+
+const IDs=['overview','section-a','section-b','section-c','section-d','section-e','concepts','checklist'];
+const btns=document.querySelectorAll('.nav-btn');
+new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){btns.forEach(b=>b.classList.remove('active'));const i=IDs.indexOf(e.target.id);if(i>=0&&btns[i])btns[i].classList.add('active');}});
+},{threshold:.25}).observe||IDs.forEach(id=>{const el=document.getElementById(id);if(el)new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){btns.forEach(b=>b.classList.remove('active'));const i=IDs.indexOf(id);if(i>=0&&btns[i])btns[i].classList.add('active');}});},{threshold:.25}).observe(el);});
+
+// Fix the intersection observer
+const io=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){btns.forEach(b=>b.classList.remove('active'));const i=IDs.indexOf(e.target.id);if(i>=0&&btns[i])btns[i].classList.add('active');}});},{threshold:.2});
+IDs.forEach(id=>{const el=document.getElementById(id);if(el)io.observe(el);});
+
+new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.06}).observe?document.querySelectorAll('.reveal').forEach(el=>new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.06}).observe(el)):null;
+
+const ro=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.06});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+function tog(el){
+  el.classList.toggle('done');
+  el.querySelector('.check-box-ui').textContent=el.classList.contains('done')?'✓':'';
+}
+</script>
+</body>
+</html>
